@@ -298,7 +298,11 @@ func matchPeaks(peaks []peak, cols [][]crest, p *horizonParams) []peakLabel {
 		if j < 0 || j >= n {
 			continue
 		}
-		dTol := math.Max(2*p.minStep, 0.005*s)
+		cell := p.matchRes
+		if cell == 0 {
+			cell = p.minStep
+		}
+		dTol := math.Max(2*cell, 0.005*s)
 		var m *crest
 		for i := range cols[j] {
 			c := &cols[j][i]

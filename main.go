@@ -305,17 +305,23 @@ func printRidges(w io.Writer, ridges []ridge) {
 	}
 }
 
-// finestRes returns the smallest sample spacing of any dataset, in
-// meters, evaluated at latitude lat for geographic grids.
-func (d *DEM) finestRes(lat float64) float64 {
-	res := math.Inf(1)
+// finestRes and coarsestRes return the smallest and largest sample
+// spacing of any dataset, in meters, evaluated at latitude lat for
+// geographic grids. The finest paces the ray marching; the coarsest
+// sets the peak-matching tolerance, since a summit may sit anywhere in
+// the mosaic.
+func (d *DEM) finestRes(lat float64) float64   { return d.resExtreme(lat, math.Min, math.Inf(1)) }
+func (d *DEM) coarsestRes(lat float64) float64 { return d.resExtreme(lat, math.Max, 0) }
+
+func (d *DEM) resExtreme(lat float64, pick func(a, b float64) float64, start float64) float64 {
+	res := start
 	for _, s := range d.sets {
 		for _, t := range s.tiles {
 			r := t.sx
 			if !s.lv95 {
 				r *= mPerDegLonEq * math.Cos(lat*dtr)
 			}
-			res = math.Min(res, r)
+			res = pick(res, r)
 		}
 	}
 	return res
@@ -354,7 +360,8 @@ func main() {
 		lat: c.lat, lon: c.lon, h0: h0,
 		dir: c.dir, fov: c.fov, azstep: c.azstep,
 		rangeM: c.rangeM, k: c.refraction,
-		minStep: dem.finestRes(c.lat),
+		minStep:  dem.finestRes(c.lat),
+		matchRes: dem.coarsestRes(c.lat),
 	}
 	fmt.Fprintf(os.Stderr, "# vantage %.6f %.6f  h0 %.1fm amsl  res %.1fm\n",
 		c.lat, c.lon, h0, p.minStep)

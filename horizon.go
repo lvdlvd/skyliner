@@ -63,6 +63,8 @@ type horizonParams struct {
 	rangeM   float64 // max ray distance, meters
 	k        float64 // refraction coefficient
 	minStep  float64 // finest DEM resolution, meters
+	matchRes float64 // coarsest DEM resolution, for peak matching
+	// (0: fall back to minStep)
 }
 
 // segmentation thresholds (README §2.3)
