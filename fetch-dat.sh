@@ -6,8 +6,9 @@
 #   dat/peaks.tsv  GeoNames CH/IT/FR/DE/AT summits (name lat lon elev)
 #   dat/swiss10m/  swissALTI3D 2 m tiles for the Laegern/Uetliberg
 #                  examples, block-max decimated to 10 m -- only with
-#                  the "swiss" argument, because the 2 m source
-#                  download is ~8 GB (the 10 m result is ~74 MB)
+#                  the "swiss" argument: the 2 m source download is
+#                  ~3,300 tiles / ~3.5 GB in 34 STAC pages, about 20
+#                  minutes (the 10 m result is ~130 MB)
 #
 # Usage:  ./fetch-dat.sh [swiss]
 #

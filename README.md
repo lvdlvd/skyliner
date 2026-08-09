@@ -270,9 +270,10 @@ The `dat/` data directory is not part of the repository;
 `./fetch-dat.sh` populates it (Copernicus GLO-30 keylessly from the
 AWS open-data bucket, GeoNames country dumps, and the derived
 `peaks.tsv`). `./fetch-dat.sh swiss` additionally downloads the
-swissALTI3D 2 m block behind the Lägern/Uetliberg examples (~8 GB)
-from the swisstopo STAC API and decimates it to `dat/swiss10m/`; set
-`SWISS2M_SRC` to skip the download if you already have the tiles.
+swissALTI3D 2 m block behind the Lägern/Uetliberg examples (~3,300
+tiles, ~3.5 GB, ~20 minutes) from the swisstopo STAC API and decimates
+it to `dat/swiss10m/`; set `SWISS2M_SRC` to skip the download if you
+already have the tiles.
 
 ## License
 
