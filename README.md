@@ -1,8 +1,8 @@
-# skyline — terrain silhouette panoramas from DEMs
+# skyliner — terrain silhouette panoramas from DEMs
 
-**Repo:** `github.com/lvdlvd/skyline` (rename at will) · **Language:** Go, stdlib only
+**Repo:** `github.com/lvdlvd/skyliner` · **Language:** Go, stdlib only
 
-`skyline` reads digital elevation models (swisstopo swissALTI3D and/or
+`skyliner` reads digital elevation models (swisstopo swissALTI3D and/or
 JAXA AW3D30 GeoTIFF tiles) and, for a given vantage point, computes the
 terrain silhouette panorama: every visible ridge line, expressed in
 horizontal (topocentric) coordinates — azimuth with respect to true
@@ -12,8 +12,9 @@ set of per-ridge tables and optionally a rendered PNG. Given a date and
 time it also places the sun and the moon in the same coordinate frame.
 
 Motivating use case: the partial solar eclipse of Wed 2026-08-12,
-first contact ~19:25 CEST, sun around azimuth 295° at ~6° elevation,
-setting eclipsed around 20:40. From a candidate viewing spot in the
+first contact ~19:25 CEST, sun around azimuth 280° at ~11° elevation,
+setting eclipsed around 20:38 near azimuth 293° (JPL Horizons-verified
+for the acceptance point). From a candidate viewing spot in the
 mountains, will a ridge on the WNW horizon block the show?
 
 ## 1. Functional requirements
@@ -67,6 +68,11 @@ mountains, will a ridge on the WNW horizon block the show?
   a thin dashed line at el = 0 (the astronomical horizon); sun and
   moon drawn as disks at true angular size (~0.5°) with distinct
   outline colors, so near-eclipse geometry is visually apparent.
+  Azimuth and elevation ticks with numbers line the frame (azimuth
+  along the bottom, elevation along the left, stubs mirrored opposite)
+  at automatically chosen round steps; they are drawn white below the
+  astronomical horizon (over terrain) and black above it (over sky).
+  `-noticks` suppresses them.
 - **Peak labels (optional).** Names of the most prominent visible
   peaks, uncluttered (greedy placement, collision-avoided, capped
   count).
@@ -220,29 +226,93 @@ own file split, not before.
 
 ## 4. CLI
 
-    skyline -dem swisstopo/,aw3d30/ \
+    skyliner -dem swisstopo/,aw3d30/ \
         -at '46°06'\''43.6"N 8°49'\''49.9"E' \
         [-alt "2m agl"] \
         [-time 2026-08-12T19:25:00+02:00] \
         [-dir 300 -fov 60] \
         [-range 300km] [-azstep 0.05] [-refraction 0.13] \
-        [-png pano.png] [-pxperdeg 20] \
+        [-png pano.png] [-pxperdeg 20] [-noticks] \
         [-haze 100km] \
         [-peaks names.tsv] [-maxlabels 12]
 
 No `-png` → tables to stdout. `-dir`/`-fov` default to 0/360.
 Distances accept `km` or `m` suffixes; bare numbers are meters.
 
+### Tile decimation
+
+    skyliner -resample 10m -dem swisstopo2m/ -out swisstopo10m/
+
+Offline pre-decimation for over-resolved inputs (0.5/2 m swissALTI3D is
+overkill for panoramas — ~10 m is plenty). Each tile is reduced by an
+integer factor to approximately the requested spacing, taking the
+**max** over each block — a skyline tool must not lose crests, so mean
+or subsample decimation would be wrong. Output is plain uncompressed
+float32 with the tie point preserved and the pixel scale multiplied;
+nodata stays nodata. Re-run from the originals to get any other scale.
+This is a one-shot batch step, not a pyramid engine; the panorama run
+then just points `-dem` at the decimated directory.
+
+## 4b. Data sources and attribution
+
+The rendered examples use:
+
+- **swissALTI3D** © [swisstopo](https://www.swisstopo.admin.ch/), Swiss
+  open government data (free use with source attribution).
+- **Copernicus DEM GLO-30** © DLR e.V. 2010–2014 and © Airbus Defence
+  and Space GmbH 2014–2018, provided under COPERNICUS by the European
+  Union and ESA.
+- Peak names from **[GeoNames](https://www.geonames.org/)**, CC BY 4.0.
+- LV95 test vectors from the swisstopo REFRAME service; ephemeris
+  cross-checked against **JPL Horizons**.
+
+The `dat/` data directory is not part of the repository; the sources
+above are all freely downloadable (Copernicus GLO-30 keylessly from
+the AWS open-data bucket, GeoNames country dumps from
+download.geonames.org).
+
 ## 5. Acceptance scenario
 
-    skyline -dem swisstopo/,aw3d30/ \
+    skyliner -dem swisstopo/,aw3d30/ \
         -at '46°06'\''43.6"N 8°49'\''49.9"E' \
         -time 2026-08-12T19:25:00+02:00 \
         -dir 300 -fov 60 -png eclipse.png -haze 120km -peaks ch.tsv
 
-Expected: sun disk near azimuth 295°, elevation ≈ +6°; moon disk
+Expected: sun disk near azimuth 279.6°, elevation ≈ +11.4°; moon disk
 overlapping it to within a fraction of a degree (first contact); the
 WNW skyline of the Ticino/Valais Alps rendered in receding blues; the
 sun's descending track can be probed by re-running with later `-time`
-values through ~20:40 to check it stays clear of the skyline until
-geometric sunset.
+values through ~20:40 (by then az ≈ 293°, geometric el ≈ −1°) to check
+it stays clear of the skyline until geometric sunset.
+
+First light (2026-08-09), rendered from Copernicus GLO-30 tiles
+(`dat/cop30/`, fetched keylessly from the AWS open-data bucket as a
+stand-in for AW3D30, same geographic-GeoTIFF dialect) with a GeoNames
+CH/IT/FR/DE/AT peaks TSV (`dat/peaks.tsv`):
+
+![eclipse first contact over the Valais skyline](eclipse.png)
+
+Verdict for this vantage: at first contact the sun is ~9° clear of the
+skyline; by ~20:25 CEST the still-eclipsed sun grazes the Monte Leone
+ridge (skyline el ≈ +1.5° there), so it sets behind terrain well
+before geometric sunset — the last quarter hour of the show is lost.
+
+A second example, same instant, seen from 47.4812904 8.4006505 — the
+south slope of the Lägern, a few tens of meters below the Burghorn
+crest (swissALTI3D 10 m near field via `-dem dat/swiss10m,dat/cop30`):
+
+![eclipse first contact from the Lägern south slope](eclipse_47.481N8.401E.png)
+
+The local ridge flank fills the window from az ~286° upward to +13°;
+only az 270–285° opens to the distant Jura. The sun clears it at first
+contact (el 12° vs a ~2° skyline), but its descending track meets the
+rising flank near az 289° — from this spot the eclipsed sun disappears
+behind the hill around 20:15 CEST, a good 25 minutes before it would
+set behind the Black-Forest horizon. Walking up to the crest buys
+those minutes back — from the Burghorn summit 500 m west
+(`-at '47.4818 8.394'`, 863 m) the same window opens clear to the
+Vosges 130 km out (Ballon d'Alsace on the skyline at ~0.3°) and the
+Black Forest to the right, and the eclipsed sun stays visible all the
+way to geometric sunset:
+
+![eclipse first contact from the Burghorn (Lägern crest)](eclipse_laegern_crest.png)

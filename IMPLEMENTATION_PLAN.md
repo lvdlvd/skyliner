@@ -1,4 +1,4 @@
-# skyline — implementation plan (handoff)
+# skyliner — implementation plan (handoff)
 
 Companion to `README.md`, which is the authoritative functional spec
 and algorithm description; read it first. This file is the build
@@ -117,11 +117,13 @@ elevation; ΔT polynomial.
 
 Tests: Meeus worked examples (25.a sun, 47.a moon) reproduced to the
 stated precision of the truncation; a spot check of sun az/el against
-NOAA SPA output for the acceptance point and time (agreement ≤0.05°
-in az, ≤0.1° in el including refraction differences); sanity: at
-2026-08-12 19:25 CEST at the acceptance point, sun ≈ az 295°,
-el ≈ +6°, and moon within ~0.6° of the sun (first contact); by
-~20:40 the geometric sun elevation crosses ~0° near az ~305°.
+JPL Horizons output for the acceptance point and time (agreement
+≤0.05°); sanity: at 2026-08-12 19:25 CEST at the acceptance point,
+sun az 279.56°, geometric el +11.41°, and moon within ~0.6° of the
+sun (first contact); at 20:40 the geometric sun elevation is −1.06°
+at az 292.8°. (The numbers that stood here before — az 295/el 6 and
+sunset near az 305 — were bad estimates, corrected 2026-08-09 against
+Horizons.)
 
 ## Stage 8 — PNG rendering (`render.go`)
 
@@ -158,7 +160,7 @@ overlapping label rectangles: only the higher-ranked label placed.
 
 The README §5 command, plus a sweep `-time` 19:25 → 20:45 in 10-min
 steps writing `eclipse_HHMM.png`. Eyeball: sun/moon disks track down
-and right along ~295°→~305°, terrain layering plausible against a
+and right along ~280°→~293°, terrain layering plausible against a
 map, no rendering artifacts at the window edges or at azimuth 0/360
 wrap (test the wrap explicitly with `-dir 350 -fov 40`).
 
