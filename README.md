@@ -266,10 +266,18 @@ The rendered examples use:
 - LV95 test vectors from the swisstopo REFRAME service; ephemeris
   cross-checked against **JPL Horizons**.
 
-The `dat/` data directory is not part of the repository; the sources
-above are all freely downloadable (Copernicus GLO-30 keylessly from
-the AWS open-data bucket, GeoNames country dumps from
-download.geonames.org).
+The `dat/` data directory is not part of the repository;
+`./fetch-dat.sh` populates it (Copernicus GLO-30 keylessly from the
+AWS open-data bucket, GeoNames country dumps, and the derived
+`peaks.tsv`). `./fetch-dat.sh swiss` additionally downloads the
+swissALTI3D 2 m block behind the Lägern/Uetliberg examples (~8 GB)
+from the swisstopo STAC API and decimates it to `dat/swiss10m/`; set
+`SWISS2M_SRC` to skip the download if you already have the tiles.
+
+## License
+
+Public domain — see `UNLICENSE`. The DEM and place-name *data* the
+tool downloads keep their own terms listed above.
 
 ## 5. Acceptance scenario
 
